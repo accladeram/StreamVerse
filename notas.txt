@@ -1,0 +1,98 @@
+async Task QueryFilter()
+{ 
+    Console.WriteLine($"Insert a streaming name to filter");
+    var streamingName= Console.ReadLine();
+    var streamers= await dbContext.Streamers.Where(x=>x.Name.Equals(streamingName)).ToListAsync();
+    foreach (var streamer in streamers)
+    {
+        Console.WriteLine($"{streamer.Id} - {streamer.Name}");
+    }
+    var streamerPartialResults= await dbContext.Streamers
+        .Where(x => x.Name!.Contains(streamingName!))
+        .ToListAsync();
+
+    var streamerPartialResults2 = await dbContext.Streamers
+        .Where(x => EF.Functions.Like(x.Name,$"%{streamingName}%"))
+        .ToListAsync();
+
+
+    foreach (var streamer in streamerPartialResults2)
+    {
+        Console.WriteLine($"{streamer.Id} - {streamer.Name}");
+    }
+
+}
+
+async Task QueryMethods() {
+    var streamer = dbContext!.Streamers!;
+    //devuelve el primer elemento que encuentra o error si no encuentra ninguno
+    var firstAsync = await streamer.Where(y => y.Name.Contains("a")).FirstAsync();
+    //devuelve el primer elemento que encuentra o null si no encuentra ninguno
+    var firstOrDefaultAsync = await streamer.Where(y => y.Name.Contains("a")).FirstOrDefaultAsync();
+    //tiene la misma funcionalidad que el anterior pero mas simplificado, se puede usar directamente el filtro en el metodo
+    var firstOrDefaultAsync_v2 =await streamer.FirstOrDefaultAsync(y => y.Name.Contains("a"));
+    // devuelve solo 1 elemento, si tienen mas de 1 o ninguno lanza error
+    var singleAsync = await streamer.Where(y => y.Id == 1).SingleAsync();
+    // devuelve solo 1 elemento o null si no encuentra ninguno
+    var singleOrDefaultAsync = await streamer.Where(y => y.Id == 1).SingleOrDefaultAsync();
+    //busqueda por la llave primaria, si no encuentra nada devuelve null
+    var findAsync = await streamer.FindAsync(1);
+}
+
+async Task QueryLinq() {
+    Console.WriteLine("Write the streamer name ");
+    var streamerName=Console.ReadLine();
+    var streamers = await (from i in dbContext.Streamers
+                           where EF.Functions.Like(i.Name, $"%{streamerName}%")
+                           select i).ToListAsync();
+    foreach (var streamer in streamers)
+    {
+        Console.WriteLine($"{streamer.Id} - {streamer.Name}");
+    }
+}
+
+
+
+
+
+Convenciones: Entity Framework utiliza convenciones predeterminadas para mapear las clases y propiedades a tablas y columnas en la base de datos.
+Estas convenciones incluyen:
+- Nombres de tablas: las clases se mapean a tablas con el mismo nombre que la clase.
+- Nombres de columnas: las propiedades se mapean a columnas con el mismo nombre que la propiedad.
+- Claves primarias: se asume que una propiedad llamada "Id" o "<NombreDeLaClase>Id" es la clave primaria.
+- Relaciones: se infieren relaciones basadas en las propiedades de navegación y las convenciones de nomenclatura.
+- Claves foráneas: se infiere que una propiedad llamada "<NombreDeLaClase>Id" es una clave foránea si hay una propiedad de navegación correspondiente.
+
+FluentAPI: usado cuando queremos configurar las relaciones entre las entidades, como claves foráneas, cardinalidad
+y comportamientos de eliminación en cascada. Se utiliza en el método OnModelCreating del DbContext.
+Es necesario cuando las convenciones predeterminadas de Entity Framework no satisfacen los requisitos específicos del modelo de datos. 
+protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+           //FluentAPI: usado cuando
+            modelBuilder.Entity<Streamer>()
+                .HasMany(m=>m.Videos)
+                .WithOne(m=>m.Streamer)
+                .HasForeignKey(m=>m.StreamerId)
+                .IsRequired()
+                .OnDelete(DeleteBehavior.Restrict);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
